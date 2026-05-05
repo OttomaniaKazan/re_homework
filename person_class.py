@@ -11,9 +11,13 @@ class Person:
         self.phone = phone
         self.email = email
 
-    def _normalize_fio(self):
-        full_name = ' '.join([self.lastname, self.firstname, self.surname])
-        return full_name.strip()
+    def _normalize_fio(self) :
+        full_name = f"{self.lastname} {self.firstname} {self.surname}".strip()
+        parts = full_name.split()
+        lastname = parts[0] if len(parts) > 0 else ''
+        firstname = parts[1] if len(parts) > 1 else ''
+        surname = parts[2] if len(parts) > 2 else ''
+        return lastname, firstname, surname
 
     def _normalize_organization(self):
         return self.organization.strip()
@@ -24,20 +28,35 @@ class Person:
     def _normalize_phone(self):
         if not self.phone:
             return ''
-        phone_pattern = re.compile(r'(?:\+7|8)?\s*\(?(\d{3})\)?[\s-]?(\d{3})[\s-]?(\d{2})[\s-]?(\d{2})(\s*\(dob\.\s*(\d+)\))?')
-        match = phone_pattern.match(self.phone)
+        phone_result = str(self.phone.strip())
+
+        strict_pattern = re.compile(r'^\+7\(\d{3}\)\d{3}-\d{2}-\d{2}$')
+        if strict_pattern.fullmatch(phone_result):
+            return phone_result
+
+        phone_pattern = re.compile(
+            r'(?:\+7|8)?'
+            r'\s*\(?(\d{3})\)?'
+            r'[\s-]*(\d{3})'
+            r'[\s-]*(\d{2})'
+            r'[\s-]*(\d{2})'
+            r'(?:\s*\(?\s*доб\.?\s*(\d+)\s*\)?)?$'
+            )
+        match = phone_pattern.fullmatch(phone_result)
         if match:
-            normalized_phone = phone_pattern.sub(r'+7(\1)\2-\3-\4\5', self.phone)
-        return normalized_phone
+            code, part1, part2, part3, ext = match.groups()
+            phone_result = f"+7({code})-{part1}-{part2}-{part3}"
+            if ext:
+                phone_result += f" доб.{ext}"
+            return phone_result
+        else:
+            return phone_result
 
     def _normalize_email(self):
         return self.email.strip()
 
     def normalize(self):
-        if len(self._normalize_fio().split()) < 3:
-            self.lastname, self.firstname, self.surname = self._normalize_fio().split() + ['']
-        else:
-            self.lastname, self.firstname, self.surname = self._normalize_fio().split()
+        self.lastname, self.firstname, self.surname = self._normalize_fio()
         self.organization = self._normalize_organization()
         self.position = self._normalize_position()
         self.phone = self._normalize_phone()
