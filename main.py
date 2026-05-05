@@ -24,8 +24,6 @@ def merge_duplicates(contact, existing_contact):
         parts = [part.strip() for part in value.replace(';', ',').split(',') if part.strip()]
         unique_values.update(parts)
 
-    merged_contact.append(', '.join(unique_values))
-
     return merged_contact
 
 unique_contacts = {} # Словарь для хранения уникальных фамилий и имен, чтобы избежать дублирования контактов
